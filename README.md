@@ -94,7 +94,7 @@ BreatheWise Dashboard
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/breathewise.git
+git clone https://github.com/akshatas28/breathewise.git
 cd breathewise
 ```
 
