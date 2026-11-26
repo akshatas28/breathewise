@@ -2,14 +2,17 @@
 
 **A personal urban air-quality assistant for healthier everyday decisions.**
 
+**Live Application:** https://breathewise-alpha.vercel.app  
+**Source Code:** https://github.com/akshatas28/breathewise
+
 BreatheWise helps individuals and families understand changing outdoor air conditions, plan activities around forecast trends, improve indoor air practices, and explore lower-emission commuting alternatives.
 
-Instead of presenting air-quality numbers alone, BreatheWise turns environmental data into practical, explainable recommendations.
+Instead of presenting air-quality numbers alone, BreatheWise combines environmental data, explainable decision logic, and Google Gemini to turn air-quality information into practical, household-aware guidance.
 
 ## Features
 
 - **City-based air-quality dashboard:** Search for locations and view the current European Air Quality Index (European AQI), pollutant concentrations, and data timestamps.
-- **24-hour forecast:** Explore upcoming PM2.5 trends and identify relatively lower-pollution periods for outdoor activities.
+- **24-hour forecast:** Explore upcoming PM2.5 trends and compare relatively lower-pollution periods. The application distinguishes comparative forecast hours from genuinely suitable outdoor activity conditions.
 - **Personalised recommendations:** Receive rule-based suggestions informed by current air conditions and household needs.
 - **Indoor Air Guardian:** Identify common indoor pollution sources, review ventilation considerations, and understand air-purifier limitations.
 - **Commute Impact Explorer:** Compare estimated commute-related CO₂e emissions across transport modes and travel distances.
@@ -19,11 +22,11 @@ Instead of presenting air-quality numbers alone, BreatheWise turns environmental
 
 BreatheWise combines three complementary layers:
 
-1. **Environmental data:** Location-specific air-quality and forecast information.
+1. **Environmental data:** Location-specific air-quality and forecast information from Open-Meteo.
 2. **Deterministic decision logic:** Transparent application rules generate recommendations from supplied environmental readings.
 3. **Generative AI:** Google Gemini explains the information in natural language and adapts its guidance to the household profile.
 
-This combination keeps numerical recommendations grounded in application data while making the information easier to understand and act on.
+This separation keeps numerical readings and application-generated recommendations grounded in environmental data while using generative AI to make the information easier to understand and act on.
 
 ## Technology Stack
 
@@ -67,7 +70,7 @@ BreatheWise Dashboard
  +---- Gemini Assistant
          |
          v
-      Personalised
+      Household-Aware
       Natural-Language Guidance
 ```
 
@@ -77,9 +80,10 @@ BreatheWise Dashboard
 - Location search uses the Open-Meteo Geocoding API.
 - The dashboard displays the European AQI. It is not the Indian CPCB AQI.
 - Modelled environmental data must not be interpreted as a direct reading from a nearby monitoring station.
-- Lower-pollution forecast periods are relative comparisons, not guarantees of safe air.
+- Lower-pollution forecast periods are relative comparisons, not guarantees of safe air or recommendations to exercise outdoors.
 - Commute emissions are estimates based on the application's stated emission factors, distance, and assumptions.
 - BreatheWise does not claim to measure indoor air quality without an indoor sensor.
+- Gemini responses are generated using the environmental information and household context supplied by the application.
 
 ## Getting Started
 
@@ -112,13 +116,13 @@ GEMINI_API_KEY=your_gemini_api_key
 
 Never commit `.env.local` or expose your API key publicly.
 
-Start the development server:
+### Run Locally
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000.
 
 ### Production Build
 
