@@ -123,7 +123,6 @@ export default function Home() {
       }
 
       const data = await response.json();
-
       const results: Place[] = data.results ?? [];
 
       // Prioritise Indian locations while retaining other matches.
@@ -151,38 +150,38 @@ export default function Home() {
   }
 
   useEffect(() => {
-  const controller = new AbortController();
+    const controller = new AbortController();
 
-  async function fetchInitialAir() {
-    try {
-      const response = await fetch(
-        "/api/air?lat=18.5204&lon=73.8567",
-        { signal: controller.signal }
-      );
+    async function fetchInitialAir() {
+      try {
+        const response = await fetch(
+          "/api/air?lat=18.5204&lon=73.8567",
+          { signal: controller.signal }
+        );
 
-      if (!response.ok) {
-        throw new Error("Unable to load air-quality data.");
-      }
+        if (!response.ok) {
+          throw new Error("Unable to load air-quality data.");
+        }
 
-      const data: AirData = await response.json();
+        const data: AirData = await response.json();
 
-      if (!controller.signal.aborted) {
-        setAir(data);
-        setError("");
-        setLoading(false);
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        setError("Could not retrieve air-quality data. Please try again.");
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setAir(data);
+          setError("");
+          setLoading(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setError("Could not retrieve air-quality data. Please try again.");
+          setLoading(false);
+        }
       }
     }
-  }
 
-  fetchInitialAir();
+    fetchInitialAir();
 
-  return () => controller.abort();
-}, []);
+    return () => controller.abort();
+  }, []);
 
   const status = air
     ? getAQIStatus(air.current.european_aqi)
@@ -245,6 +244,22 @@ export default function Home() {
     })
     .slice(0, 3)
     .sort((a, b) => a.time.localeCompare(b.time));
+
+  // Check whether even the lowest selected forecast AQI is Poor or worse.
+  const lowestForecastAQI =
+    bestOutdoorHours.length > 0
+      ? Math.min(
+          ...bestOutdoorHours.map((hour) => hour.european_aqi)
+        )
+      : null;
+
+  const outdoorForecastWarning =
+    lowestForecastAQI !== null && lowestForecastAQI > 60;
+
+  const lowestForecastStatus =
+    lowestForecastAQI !== null
+      ? getAQIStatus(lowestForecastAQI)
+      : null;
 
   const pollutants = air
     ? [
@@ -344,63 +359,62 @@ export default function Home() {
           </div>
 
           {places.length > 0 && (
-  <div className="mt-4 space-y-4">
+            <div className="mt-4 space-y-4">
+              {places.some((place) => place.country === "India") && (
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#176b4b]">
+                    Locations in India
+                  </p>
 
-    {places.some((place) => place.country === "India") && (
-      <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#176b4b]">
-          Locations in India
-        </p>
+                  <div className="space-y-2">
+                    {places
+                      .filter((place) => place.country === "India")
+                      .map((place, index) => (
+                        <button
+                          key={`${place.name}-${place.latitude}-${index}`}
+                          onClick={() => selectCity(place)}
+                          className="block w-full rounded-xl border border-[#b9d8c4] bg-[#f2f8f3] p-4 text-left hover:bg-[#e8f2eb]"
+                        >
+                          <span className="block font-semibold text-[#172b22]">
+                            {place.name}
+                          </span>
+                          <span className="mt-1 block text-xs text-[#718078]">
+                            {place.region}, {place.country}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
 
-        <div className="space-y-2">
-          {places
-            .filter((place) => place.country === "India")
-            .map((place, index) => (
-              <button
-                key={`${place.name}-${place.latitude}-${index}`}
-                onClick={() => selectCity(place)}
-                className="block w-full rounded-xl border border-[#b9d8c4] bg-[#f2f8f3] p-4 text-left hover:bg-[#e8f2eb]"
-              >
-                <span className="block font-semibold text-[#172b22]">
-                  {place.name}
-                </span>
-                <span className="mt-1 block text-xs text-[#718078]">
-                  {place.region}, {place.country}
-                </span>
-              </button>
-            ))}
-        </div>
-      </div>
-    )}
+              {places.some((place) => place.country !== "India") && (
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#718078]">
+                    Other locations worldwide
+                  </p>
 
-    {places.some((place) => place.country !== "India") && (
-      <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#718078]">
-          Other locations worldwide
-        </p>
-
-        <div className="space-y-2">
-          {places
-            .filter((place) => place.country !== "India")
-            .map((place, index) => (
-              <button
-                key={`${place.name}-${place.latitude}-${index}`}
-                onClick={() => selectCity(place)}
-                className="block w-full rounded-xl border border-[#e4eae5] bg-white p-4 text-left hover:bg-[#f7f9f6]"
-              >
-                <span className="block font-semibold text-[#172b22]">
-                  {place.name}
-                </span>
-                <span className="mt-1 block text-xs text-[#718078]">
-                  {place.region}, {place.country}
-                </span>
-              </button>
-            ))}
-        </div>
-      </div>
-    )}
-  </div>
-)}
+                  <div className="space-y-2">
+                    {places
+                      .filter((place) => place.country !== "India")
+                      .map((place, index) => (
+                        <button
+                          key={`${place.name}-${place.latitude}-${index}`}
+                          onClick={() => selectCity(place)}
+                          className="block w-full rounded-xl border border-[#e4eae5] bg-white p-4 text-left hover:bg-[#f7f9f6]"
+                        >
+                          <span className="block font-semibold text-[#172b22]">
+                            {place.name}
+                          </span>
+                          <span className="mt-1 block text-xs text-[#718078]">
+                            {place.region}, {place.country}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {error && (
@@ -605,7 +619,7 @@ export default function Home() {
               </div>
             </section>
 
-            {/* Deterministically selected outdoor activity hours */}
+            {/* Forecast-based outdoor activity guidance */}
             <section className="mb-8 rounded-2xl border border-[#e4eae5] bg-white p-6">
               <div className="mb-5">
                 <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#176b4b]">
@@ -613,7 +627,7 @@ export default function Home() {
                 </p>
 
                 <h3 className="text-xl font-bold text-[#172b22]">
-                  Best available outdoor activity hours
+                  Relatively lower-pollution forecast hours
                 </h3>
 
                 <p className="mt-2 text-sm leading-6 text-[#718078]">
@@ -625,6 +639,33 @@ export default function Home() {
 
               {bestOutdoorHours.length > 0 ? (
                 <>
+                  {outdoorForecastWarning && (
+                    <div
+                      role="alert"
+                      className="mb-5 flex gap-3 rounded-xl border border-[#e7b7a9] bg-[#fff3ef] p-4"
+                    >
+                      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54736]" />
+
+                      <div>
+                        <h4 className="font-bold text-[#963b2e]">
+                          No low-pollution outdoor window identified
+                        </h4>
+
+                        <p className="mt-2 text-sm leading-6 text-[#7f4037]">
+                          Even the lowest selected forecast European AQI
+                          is {Math.round(lowestForecastAQI!)} (
+                          {lowestForecastStatus?.label}). These hours are
+                          only comparatively lower than other forecast
+                          hours. They should not be interpreted as safe
+                          periods for outdoor play or strenuous exercise.
+                          Consider indoor alternatives, particularly for
+                          children and pollution-sensitive individuals.
+                          Check updated readings before making plans.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid gap-4 md:grid-cols-3">
                     {bestOutdoorHours.map((hour, index) => (
                       <article
@@ -633,7 +674,7 @@ export default function Home() {
                       >
                         <div className="mb-4 flex items-center justify-between">
                           <span className="text-xs font-semibold uppercase tracking-wide text-[#176b4b]">
-                            Recommended hour {index + 1}
+                            Lower-pollution hour {index + 1}
                           </span>
 
                           <Sun className="h-5 w-5 text-[#d68a25]" />
@@ -683,24 +724,20 @@ export default function Home() {
 
                   <div className="mt-5 rounded-xl bg-[#e8f2eb] p-4">
                     <p className="text-sm font-semibold text-[#176b4b]">
-                      How to use these recommendations
+                      How to use these forecast comparisons
                     </p>
 
                     <p className="mt-2 text-sm leading-6 text-[#52675b]">
-                      These are relatively lower-pollution forecast
-                      hours, not guaranteed safe periods. Consider
-                      lighter outdoor activities and check updated
-                      readings before heading outside. Children and
-                      pollution-sensitive individuals may need
-                      additional precautions.
+                      {outdoorForecastWarning
+                        ? "These are the relatively lower-pollution hours in the available forecast, not recommended safe activity periods. When pollution remains poor or worse, consider postponing strenuous outdoor activities and choosing indoor alternatives where practical."
+                        : "These are relatively lower-pollution forecast hours, not guaranteed safe periods. Consider the conditions, choose lighter outdoor activities where appropriate, and check updated readings before heading outside. Children and pollution-sensitive individuals may need additional precautions."}
                     </p>
                   </div>
                 </>
               ) : (
                 <p className="rounded-xl bg-[#f7f9f6] p-4 text-sm text-[#718078]">
-                  Reliable outdoor activity recommendations are
-                  currently unavailable because forecast data is
-                  incomplete.
+                  Reliable outdoor activity comparisons are currently
+                  unavailable because forecast data is incomplete.
                 </p>
               )}
             </section>
@@ -768,160 +805,161 @@ export default function Home() {
               </div>
             </section>
 
-{/* Indoor Air Guardian */}
-<IndoorAirGuardian
-  outdoorAQI={air.current.european_aqi}
-  aqiStatus={status?.label ?? "Unavailable"}
-/>
-<CommuteImpactExplorer
-  currentMode={
-    lifestyle.hasDailyCommute
-      ? lifestyle.commuteMethod
-      : "Car"
-  }
-/>
+            {/* Indoor Air Guardian */}
+            <IndoorAirGuardian
+              outdoorAQI={air.current.european_aqi}
+              aqiStatus={status?.label ?? "Unavailable"}
+            />
+
+            <CommuteImpactExplorer
+              currentMode={
+                lifestyle.hasDailyCommute
+                  ? lifestyle.commuteMethod
+                  : "Car"
+              }
+            />
+
+            {/* Personalised household profile */}
+            <section className="mb-8 rounded-2xl border border-[#e4eae5] bg-white p-6">
+              <div className="mb-5">
+                <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#176b4b]">
+                  Personalisation
+                </p>
+
+                <h3 className="text-xl font-bold text-[#172b22]">
+                  Your household profile
+                </h3>
+
+                <p className="mt-2 text-sm leading-6 text-[#718078]">
+                  Tell BreatheWise about your household so it can provide
+                  more relevant air-quality suggestions.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4">
+                  <input
+                    type="checkbox"
+                    checked={lifestyle.hasChildren}
+                    onChange={(event) =>
+                      setLifestyle((previous) => ({
+                        ...previous,
+                        hasChildren: event.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#176b4b]"
+                  />
+                  <span className="text-sm font-medium">
+                    Children in the household
+                  </span>
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4">
+                  <input
+                    type="checkbox"
+                    checked={lifestyle.hasOlderAdults}
+                    onChange={(event) =>
+                      setLifestyle((previous) => ({
+                        ...previous,
+                        hasOlderAdults: event.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#176b4b]"
+                  />
+                  <span className="text-sm font-medium">
+                    Older adults in the household
+                  </span>
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={lifestyle.respiratoryOrHeartSensitivity}
+                    onChange={(event) =>
+                      setLifestyle((previous) => ({
+                        ...previous,
+                        respiratoryOrHeartSensitivity: event.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#176b4b]"
+                  />
+                  <span className="text-sm font-medium">
+                    Someone with respiratory or heart-related sensitivity
+                  </span>
+                </label>
+              </div>
+
+              <div className="mt-6 border-t border-[#e4eae5] pt-5">
+                <h4 className="mb-4 font-semibold text-[#172b22]">
+                  Daily commute
+                </h4>
+
+                <label className="mb-4 flex cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={lifestyle.hasDailyCommute}
+                    onChange={(event) =>
+                      setLifestyle((previous) => ({
+                        ...previous,
+                        hasDailyCommute: event.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-[#176b4b]"
+                  />
+                  I have a regular daily commute
+                </label>
+
+                {lifestyle.hasDailyCommute && (
+                  <div>
+                    <label
+                      htmlFor="commuteMethod"
+                      className="mb-2 block text-sm font-medium text-[#52675b]"
+                    >
+                      Main mode of transport
+                    </label>
+
+                    <select
+                      id="commuteMethod"
+                      value={lifestyle.commuteMethod}
+                      onChange={(event) =>
+                        setLifestyle((previous) => ({
+                          ...previous,
+                          commuteMethod: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#e4eae5] bg-[#f7f9f6] px-4 py-3 text-sm outline-none focus:border-[#176b4b] sm:max-w-sm"
+                    >
+                      <option value="Car">Car</option>
+                      <option value="Motorcycle or scooter">
+                        Motorcycle or scooter
+                      </option>
+                      <option value="Public transport">
+                        Public transport
+                      </option>
+                      <option value="Walking">Walking</option>
+                      <option value="Cycling">Cycling</option>
+                      <option value="Work from home">Work from home</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-5 text-xs leading-5 text-[#718078]">
+                Your selections help personalise suggestions. They are not
+                used to diagnose or assess individual medical conditions.
+              </p>
+            </section>
+
             {/* Gemini AI assistant */}
-
-{/* Personalised household profile */}
-<section className="mb-8 rounded-2xl border border-[#e4eae5] bg-white p-6">
-  <div className="mb-5">
-    <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#176b4b]">
-      Personalisation
-    </p>
-
-    <h3 className="text-xl font-bold text-[#172b22]">
-      Your household profile
-    </h3>
-
-    <p className="mt-2 text-sm leading-6 text-[#718078]">
-      Tell BreatheWise about your household so it can provide
-      more relevant air-quality suggestions.
-    </p>
-  </div>
-
-  <div className="grid gap-4 sm:grid-cols-2">
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4">
-      <input
-        type="checkbox"
-        checked={lifestyle.hasChildren}
-        onChange={(event) =>
-          setLifestyle((previous) => ({
-            ...previous,
-            hasChildren: event.target.checked,
-          }))
-        }
-        className="h-4 w-4 accent-[#176b4b]"
-      />
-      <span className="text-sm font-medium">
-        Children in the household
-      </span>
-    </label>
-
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4">
-      <input
-        type="checkbox"
-        checked={lifestyle.hasOlderAdults}
-        onChange={(event) =>
-          setLifestyle((previous) => ({
-            ...previous,
-            hasOlderAdults: event.target.checked,
-          }))
-        }
-        className="h-4 w-4 accent-[#176b4b]"
-      />
-      <span className="text-sm font-medium">
-        Older adults in the household
-      </span>
-    </label>
-
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4eae5] p-4 sm:col-span-2">
-      <input
-        type="checkbox"
-        checked={lifestyle.respiratoryOrHeartSensitivity}
-        onChange={(event) =>
-          setLifestyle((previous) => ({
-            ...previous,
-            respiratoryOrHeartSensitivity: event.target.checked,
-          }))
-        }
-        className="h-4 w-4 accent-[#176b4b]"
-      />
-      <span className="text-sm font-medium">
-        Someone with respiratory or heart-related sensitivity
-      </span>
-    </label>
-  </div>
-
-  <div className="mt-6 border-t border-[#e4eae5] pt-5">
-    <h4 className="mb-4 font-semibold text-[#172b22]">
-      Daily commute
-    </h4>
-
-    <label className="mb-4 flex cursor-pointer items-center gap-3 text-sm">
-      <input
-        type="checkbox"
-        checked={lifestyle.hasDailyCommute}
-        onChange={(event) =>
-          setLifestyle((previous) => ({
-            ...previous,
-            hasDailyCommute: event.target.checked,
-          }))
-        }
-        className="h-4 w-4 accent-[#176b4b]"
-      />
-      I have a regular daily commute
-    </label>
-
-    {lifestyle.hasDailyCommute && (
-      <div>
-        <label
-          htmlFor="commuteMethod"
-          className="mb-2 block text-sm font-medium text-[#52675b]"
-        >
-          Main mode of transport
-        </label>
-
-        <select
-          id="commuteMethod"
-          value={lifestyle.commuteMethod}
-          onChange={(event) =>
-            setLifestyle((previous) => ({
-              ...previous,
-              commuteMethod: event.target.value,
-            }))
-          }
-          className="w-full rounded-xl border border-[#e4eae5] bg-[#f7f9f6] px-4 py-3 text-sm outline-none focus:border-[#176b4b] sm:max-w-sm"
-        >
-          <option value="Car">Car</option>
-          <option value="Motorcycle or scooter">
-            Motorcycle or scooter
-          </option>
-          <option value="Public transport">
-            Public transport
-          </option>
-          <option value="Walking">Walking</option>
-          <option value="Cycling">Cycling</option>
-          <option value="Work from home">Work from home</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-    )}
-  </div>
-
-  <p className="mt-5 text-xs leading-5 text-[#718078]">
-    Your selections help personalise suggestions. They are not
-    used to diagnose or assess individual medical conditions.
-  </p>
-</section>
-
-              <AirAssistant
-  location={city}
-  airData={air.current}
-  aqiStatus={status?.label ?? "Unavailable"}
-  hourlyForecast={assistantForecast}
-  bestOutdoorHours={bestOutdoorHours}
-  lifestyle={lifestyle}
-/>
+            <AirAssistant
+              location={city}
+              airData={air.current}
+              aqiStatus={status?.label ?? "Unavailable"}
+              hourlyForecast={assistantForecast}
+              bestOutdoorHours={bestOutdoorHours}
+              lifestyle={lifestyle}
+            />
 
             <section className="mb-8 grid gap-4 md:grid-cols-2">
               <div className="rounded-2xl border border-[#e4eae5] bg-[#e8f2eb] p-6">
