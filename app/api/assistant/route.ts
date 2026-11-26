@@ -58,6 +58,62 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Independently evaluate the application's selected forecast hours.
+    const validSelectedHours = bestOutdoorHours.filter(
+      (hour: { european_aqi?: number; pm2_5?: number }) =>
+        Number.isFinite(hour.european_aqi) &&
+        Number.isFinite(hour.pm2_5)
+    );
+
+    const lowestSelectedAQI =
+      validSelectedHours.length > 0
+        ? Math.min(
+            ...validSelectedHours.map(
+              (hour: { european_aqi: number }) => hour.european_aqi
+            )
+          )
+        : null;
+
+    // European AQI above 60 is Poor or worse in this application.
+    const noLowPollutionWindow =
+      lowestSelectedAQI !== null && lowestSelectedAQI > 60;
+
+    const forecastSafetyContext = noLowPollutionWindow
+      ? `
+IMPORTANT FORECAST SAFETY RESULT:
+The lowest European AQI among the application's selected forecast hours is ${Math.round(
+          lowestSelectedAQI
+        )}, which is Poor or worse.
+
+All supplied selected hours remain above the application's AQI threshold of 60.
+
+There is NO identified low-pollution outdoor activity window in these selected hours.
+
+You MUST:
+- Present these hours only as relative comparisons with other forecast hours.
+- Explicitly state that every selected hour remains Poor or worse.
+- Advise against treating any of these hours as a suitable or safe window for children's outdoor play or strenuous outdoor exercise.
+- Suggest indoor alternatives or postponing strenuous outdoor activity where practical.
+- Never use headings such as "Better outdoor activity period", "Recommended outdoor hours", "Best time for outdoor play" or similar.
+- Never imply that the lowest selected AQI is safe merely because it is lower than the other selected values.
+- If listing the hours, label the section "Relative forecast comparison — not a safe activity window".
+`
+      : validSelectedHours.length > 0
+        ? `
+FORECAST SAFETY RESULT:
+The lowest European AQI among the application's selected forecast hours is ${Math.round(
+            lowestSelectedAQI!
+          )}.
+
+You may describe these as relatively lower-pollution forecast hours, but never guarantee that any period is safe. Consider the household profile and current conditions before discussing outdoor activities.
+`
+        : `
+FORECAST SAFETY RESULT:
+There are no valid application-selected forecast hours.
+
+Do not invent activity windows, dates, times or pollutant readings. Explain that a reliable outdoor activity comparison is currently unavailable.
+`;
+
     const ai = new GoogleGenAI({ apiKey });
 
     let response;
@@ -80,8 +136,11 @@ ${aqiStatus}
 HOURLY AIR QUALITY FORECAST (NEXT 24 HOURS):
 ${JSON.stringify(hourlyForecast).slice(0, 5000)}
 
-APPLICATION-SELECTED THREE BEST OUTDOOR HOURS:
+APPLICATION-SELECTED THREE RELATIVELY LOWER-POLLUTION HOURS:
 ${JSON.stringify(bestOutdoorHours)}
+
+APPLICATION FORECAST SAFETY ASSESSMENT:
+${forecastSafetyContext}
 
 HOUSEHOLD PROFILE:
 ${JSON.stringify(lifestyle)}
@@ -113,21 +172,46 @@ DATA ACCURACY RULES:
 11. Do not present modelled estimates as direct monitoring-station measurements.
 
 FORECAST RULES:
-1. Use the supplied hourly forecast when recommending activity timings.
+1. Use the supplied hourly forecast when discussing activity timings.
 2. Compare the available hourly European AQI and PM2.5 values.
-3. If recommending a relatively lower-pollution period, provide the exact forecast date and hour, with European AQI and PM2.5 for each recommended hour.
-4. Never combine multiple hours into a range unless every hour in that range is present in the supplied forecast.
-5. Do not claim pollution is decreasing unless the supplied values demonstrate that trend.
-6. If forecast values are unavailable or incomplete, do not invent a recommended time.
-7. Describe any recommended period as relatively lower pollution, not completely safe air.
-8. Never invent peak pollution hours or assume pollution is worse in the afternoon.
-9. Do not assume closing windows at a particular time is beneficial without supporting data.
-10. The application has already selected the three relatively lowest-pollution forecast hours.
-11. Use APPLICATION-SELECTED THREE BEST OUTDOOR HOURS as the authoritative selection.
-12. Never independently select, replace or invent recommended hours.
-13. Report the exact date, time, European AQI and PM2.5 for each selected hour.
-14. Explain that these are relatively lower-pollution hours, not guaranteed safe periods.
-15. If no selected hours are supplied, clearly say that the application has not identified suitable forecast periods.
+3. The application-selected three forecast hours are authoritative.
+4. Never independently select, replace or invent forecast hours.
+5. Report the exact supplied date, time, European AQI and PM2.5 when listing selected hours.
+6. Never combine multiple hours into a range unless every hour in that range is present in the supplied forecast.
+7. Do not claim pollution is decreasing unless the supplied values demonstrate that trend.
+8. If forecast values are unavailable or incomplete, do not invent an activity time.
+9. Never invent peak pollution hours or assume pollution is worse in the afternoon.
+10. Do not assume closing windows at a particular time is beneficial without supporting data.
+11. Describe relatively lower-pollution hours as comparisons, not guaranteed safe periods.
+
+CRITICAL FORECAST SAFETY RULE:
+The APPLICATION FORECAST SAFETY ASSESSMENT supplied in the request is authoritative.
+
+When the assessment says there is NO identified low-pollution outdoor activity window:
+
+1. Explicitly state that all application-selected forecast hours remain Poor or worse.
+2. Do not describe any selected hour as a recommended, suitable or safe outdoor activity period.
+3. Never use headings such as:
+   - "Better outdoor activity period"
+   - "Recommended outdoor hours"
+   - "Best time for outdoor play"
+   - "Safe outdoor activity window"
+4. If the selected hours are relevant to the question, use this heading:
+   "Relative forecast comparison — not a safe activity window"
+5. Make clear that the selected hours are only relatively lower than other forecast hours.
+6. Recommend postponing strenuous outdoor activity or choosing indoor alternatives where practical, particularly for children and pollution-sensitive individuals.
+7. Never imply that an AQI of 73, for example, is safe merely because it is lower than an AQI of 84.
+8. Do not encourage children to play outdoors during these selected hours on the basis that they are the lowest available values.
+
+When the assessment identifies selected hours but does not indicate that all remain Poor or worse:
+- You may describe them as relatively lower-pollution forecast hours.
+- Never guarantee that they are safe.
+- Consider the household profile and current conditions.
+- Avoid making unsupported health claims.
+
+When no valid selected forecast hours are supplied:
+- Explain that the application cannot currently identify reliable comparison periods.
+- Do not invent dates, times or values.
 
 HOUSEHOLD PERSONALISATION:
 1. Use the supplied household profile when giving relevant recommendations.
@@ -174,7 +258,8 @@ Use these sections where relevant:
 - Current situation
 - What this means for your household
 - Recommended actions
-- Better outdoor activity period (only when supported by forecast data)
+- Relative forecast comparison — not a safe activity window (only when the application safety assessment requires it)
+- Relatively lower-pollution forecast hours (only when appropriate)
 - A practical family tip
             `,
 
